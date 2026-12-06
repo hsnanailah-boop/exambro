@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Exambro - UIN Saizu Purwokerto</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}body{margin:0;background:#0f2a5a;color:#fff}
+.header{background:#0a1f45;padding:14px;text-align:center;position:sticky;top:0;z-index:10}
+.card{background:#fff;color:#000;max-width:600px;margin:14px auto;padding:16px;border-radius:14px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:10px;font-size:16px}
+button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-radius:10px;font-weight:bold;margin:5px 0;font-size:15px}
+.menuBtn{background:#eef2ff;color:#0f2a5a;border:1px solid #0f2a5a}
+.hidden{display:none}
+.soal{border:1px solid #ddd;padding:12px;border-radius:12px;margin:10px 0;text-align:left}
+.opsi{display:block;text-align:left;background:#f5f5f5;border:1px solid #ddd;padding:10px;border-radius:10px;margin:6px 0;cursor:pointer}
+.opsi input{width:auto;margin-right:8px}
+.opsi.pilih{background:#dbeafe;border-color:#0f2a5a}
+.timer{background:#c00;color:#fff;padding:8px 12px;border-radius:20px;font-weight:bold;display:inline-block}
+.warn{background:#fff3cd;border:1px solid #ffcc00;padding:10px;border-radius:10px;color:#000;font-size:13px}
+.smallBtn{width:auto;padding:8px 12px;font-size:13px;margin:3px}
+</style></head><body oncontextmenu="return false" oncopy="return false" oncut="return false" onpaste="return false">
+
+<div class="header">
+  <img src="logo_uin.JPEG" style="width:80px;height:80px;border-radius:50%;background:#fff;padding:2px" onerror="this.style.display='none'">
+  <h2 style="margin:8px 0 2px">EXAMBRO</h2>
+  <p style="margin:0;font-size:13px">UIN PROF. KH. SAIFUDDIN ZUHRI PURWOKERTO</p>
+  <p style="margin:4px 0 0;font-size:12px;color:#ffcc00">⚠️ Mode Ujian Aktif - Jangan Keluar Aplikasi</p>
+</div>
+
+<div id="login" class="card">
+  <h3 style="text-align:center">Login Ujian</h3>
+  <input id="user" placeholder="NIM / NIP">
+  <input id="pw" type="password" placeholder="Password">
+  <button onclick="loginMahasiswa()">MASUK UJIAN</button>
+  <p id="err" style="color:red;text-align:center"></p>
+  <p style="font-size:12px;color:#666;text-align:center">Jika keluar tab / minimize, ujian dianggap pelanggaran.</p>
+</div>
+
+<div id="dashboard" class="card hidden">
+  <h3>Halo, <span id="namaUser"></span></h3>
+  <p id="infoUser"></p>
+  <div id="areaDosen" class="hidden">
+    <button class="menuBtn" onclick="bunyiPelanggaran()">🔊 TES BUNYI PELANGGARAN</button>
+  </div>
+  <div id="areaMahasiswa" class="hidden">
+    <button class="menuBtn" onclick="gantiPassword()">🔑 Ganti Password</button>
+  </div>
+  <div id="menuMahasiswa">
+    <h4>📝 Daftar Ujian:</h4>
+    <div id="listUjianMahasiswa"></div>
+  </div>
+  <div id="menuDosen" class="hidden">
+    <button class="menuBtn" onclick="showPage('pageBuatSoal')">➕ Buat / Edit Soal Ujian</button>
+    <button class="menuBtn" onclick="showPage('pageHasil')">📊 Lihat Hasil & Pelanggaran</button>
+    <button class="menuBtn" onclick="showPage('pageTambahMahasiswa')">👥 Tambah Mahasiswa</button>
+    <button class="menuBtn" style="background:#ffe4e4;color:#c00;border-color:#c00" onclick="resetSemuaData()">🗑️ RESET SEMUA DATA (Hapus Ujian + Hasil)</button>
+  </div>
+  <button style="background:#c00" onclick="logout()">Keluar</button>
+</div>
+
+<div id="pageUjian" class="card hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <b id="judulUjian"></b>
+    <span class="timer" id="timerUjian">00:00</span>
+  </div>
+  <p style="font-size:13px">Pelanggaran: <b id="jmlLanggar" style="color:#c00">0</b> / 3 (3x = auto kumpul)</p>
+  <div id="soalUjian"></div>
+  <button style="background:#0a9d3a" onclick="kumpulUjian()">KUMPULKAN JAWABAN</button>
+</div>
+
+<div id="pageHasilMahasiswa" class="card hidden">
+  <h3>✅ Ujian Selesai</h3>
+  <div id="hasilMahasiswa"></div>
+  <button onclick="kembali()">⬅ Kembali ke Daftar</button>
+</div>
+
+<div id="pageBuatSoal" class="card hidden">
+  <h3>➕ Buat / Edit Soal Ujian</h3>
+  <input type="hidden" id="editId" value="">
+  <label style="font-size:13px">Dosen Pengampu (Ketik Nama Kamu):</label>
+  <input id="uDosen" list="listDosen" placeholder="Ketik nama dosen - contoh: Pak Budi">
+  <datalist id="listDosen">
+    <option value="Dosen algoritma">
+    <option value="Dosen Bahasa Indonesia">
+  </datalist>
+  <input id="uJudul" placeholder="Judul Ujian - contoh: UTS MTK">
+  <input id="uMapel" placeholder="Matkul - contoh: MTK">
+  <input id="uKelas" placeholder="Kelas - ketik bebas, contoh: Informatika D - Semester 3">
+  <input id="uToken" placeholder="Token Ujian - contoh: MTK-D">
+  <input id="uDurasi" type="number" placeholder="Durasi (menit)" value="60">
+  <label style="font-size:13px">Jadwal Mulai Ujian:</label>
+  <input id="uMulai" type="datetime-local">
+  <label style="font-size:13px">Jadwal Selesai Ujian:</label>
+  <input id="uSelesai" type="datetime-local">
+  <p style="font-size:12px;color:#666">Kalau dikosongin, ujian langsung bisa dikerjakan. Kalau diisi, mahasiswa baru bisa buka pas jamnya.</p>
+  <label style="font-size:13px"><input type="checkbox" id="uAcak" checked style="width:auto"> Acak soal tiap mahasiswa</label>  
+  <hr>
+  <h4>Tambah Soal:</h4>
+  <textarea id="sTanya" rows="2" placeholder="Tulis soal..."></textarea>
+  <input id="sA" placeholder="Pilihan A">
+  <input id="sB" placeholder="Pilihan B">
+  <input id="sC" placeholder="Pilihan C">
+  <input id="sD" placeholder="Pilihan D">
+  <select id="sKunci"><option value="0">Kunci: A</option><option value="1">Kunci: B</option><option value="2">Kunci: C</option><option value="3">Kunci: D</option></select>
+  <button class="menuBtn" onclick="tambahSoalSementara()">+ TAMBAH SOAL KE DAFTAR</button>
+  <div id="listSoalSementara"></div>
+  <button onclick="simpanUjian()">SIMPAN UJIAN</button>
+  <button class="menuBtn" onclick="batalEdit()">BATAL EDIT / BERSIHKAN FORM</button>
+  <h4>Daftar Ujian:</h4>
+  <label style="font-size:13px">Pilih Nama Kamu (Harus Masukin Kunci):</label>
+  <select id="fDosenUjian" onchange="cekKunciDosen('ujian')">
+    <option value="">-- Pilih Dosen --</option>
+  </select>
+  <button class="menuBtn" onclick="gantiKunciDosen()">🔑 Ganti Kunci Dosen Ini</button>
+  <div id="listUjianDosen"></div>
+  <button onclick="kembali()">⬅ Kembali</button>
+</div>
+
+<div id="pageHasil" class="card hidden">
+  <h3>📊 Hasil & Pelanggaran</h3>
+  <label style="font-size:13px">Pilih Nama Kamu (Harus Masukin Kunci):</label>
+  <select id="fDosenHasil" onchange="cekKunciDosen('hasil')">
+    <option value="">-- Pilih Dosen --</option>
+  </select>
+  <button class="menuBtn" onclick="gantiKunciDosen()">🔑 Ganti Kunci Dosen Ini</button>
+  <div id="listHasil"></div>
+  <button class="menuBtn" style="background:#ffe4e4;color:#c00" onclick="hapusSemuaHasil()">Hapus Semua Hasil</button>
+  <button onclick="kembali()">⬅ Kembali</button>
+</div>
+
+<div id="pageTambahMahasiswa" class="card hidden">
+  <h3>👥 Tambah Mahasiswa</h3>
+  <input id="tNama" placeholder="Nama Mahasiswa">
+  <input id="tNim" placeholder="NIM">
+  <input id="tPw" placeholder="Password - contoh: ujian">
+  <input id="tKelas" placeholder="Kelas - ketik bebas, contoh: Informatika D - Semester 3">
+  <input id="tProdi" placeholder="Prodi - contoh: Informatika">
+  <input id="tSemester" placeholder="Semester - contoh: 3">
+  <button onclick="tambahMahasiswa()">SIMPAN MAHASISWA</button>
+  <div id="listMahasiswa"></div>
+  <button onclick="kembali()">⬅ Kembali</button>
+</div>
+
+<script>
+let DB_MAHASISWA_AWAL=[
+  {nama:"Hasna Nailah",nim:"254110601158",pw:"ujian",kelas:"Informatika D - Semester 3",prodi:"Informatika",semester:"3"},
+  {nama:"Mahasiswa Contoh 1",nim:"254110601160",pw:"ujian",kelas:"Informatika D - Semester 3",prodi:"Informatika",semester:"3"},
+  {nama:"Dosen Saizu",nim:"DOSEN-SAIZU",nip:"DOSEN-SAIZU",pw:"ujian",kelas:"DOSEN",role:"dosen"}
+];
+let DB_UJIAN_AWAL=[
+  {id:"U1",judul:"UTS Algoritma",mapel:"Algoritma",kelas:"Informatika D - Semester 3",token:"ALGORITMA",durasi:60,acak:true,pembuat:"Dosen algoritma",soal:[
+    {tanya:"Hasil dari 7 + 8 adalah...",opsi:["13","14","15","16"],kunci:2},
+    {tanya:"Hasil dari 12 x 3 adalah...",opsi:["32","34","36","38"],kunci:2},
+    {tanya:"Akar dari 81 adalah...",opsi:["7","8","9","10"],kunci:2}
+  ]},
+  {id:"U2",judul:"UTS Bahasa Indonesia",mapel:"Bahasa Indonesia",kelas:"Informatika D - Semester 3",token:"BAHASA INDONESIA",durasi:30,acak:true,pembuat:"Dosen Bahasa Indonesia",soal:[
+    {tanya:"Antonim dari 'besar' adalah...",opsi:["Luas","Kecil","Tinggi","Lebar"],kunci:1}
+  ]}
+];
+function loadLS(k,f){try{let v=JSON.parse(localStorage.getItem(k));if(v&&v.length)return v;}catch(e){}return f;}
+let DB_MAHASISWA=loadLS('EXAMBRO_MAHASISWA_SAIZU_FINAL3',DB_MAHASISWA_AWAL);
+let DB_UJIAN=loadLS('EXAMBRO_UJIAN_SAIZU_FINAL3',DB_UJIAN_AWAL);
+let DB_HASIL=JSON.parse(localStorage.getItem('EXAMBRO_HASIL_SAIZU_FINAL3')||'[]');
+let userAktif=null,ujianAktif=null,soalUjianAktif=[],jawaban={},sisaDetik=0,timerInterval=null,langgar=0,soalSementara=[],lagiUjian=false;
+let audioCtx=null;
+function bunyiPelanggaran(){
+  try{ navigator.vibrate([1000,300,1000,300,1000]); }catch(e){}
+  try{ speechSynthesis.cancel(); let u=new SpeechSynthesisUtterance("Peringatan! Kamu keluar dari aplikasi ujian! Pelanggaran!"); u.lang='id-ID'; u.volume=1; speechSynthesis.speak(u); }catch(e){}
+  try{ let a=new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play().catch(()=>{}); }catch(e){}
+  document.body.style.background='#c00';
+  setTimeout(()=>{document.body.style.background='#0f2a5a';},600);
+}
+function saveAll(){
+  localStorage.setItem('EXAMBRO_MAHASISWA_SAIZU_FINAL3',JSON.stringify(DB_MAHASISWA));
+  localStorage.setItem('EXAMBRO_UJIAN_SAIZU_FINAL3',JSON.stringify(DB_UJIAN));
+  localStorage.setItem('EXAMBRO_HASIL_SAIZU_FINAL3',JSON.stringify(DB_HASIL));
+}
+function loginMahasiswa(){
+  try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state=='suspended') audioCtx.resume(); }catch(e){}
+  let u=document.getElementById('user').value.trim(),p=document.getElementById('pw').value.trim();
+  let s=DB_MAHASISWA.find(x=>String(x.nim).toLowerCase()==u.toLowerCase() || String(x.nip||'').toLowerCase()==u.toLowerCase());
+  if(!s){document.getElementById('err').innerText='NIM / NIP tidak ditemukan';return;}
+  if(s.pw!==p){document.getElementById('err').innerText='SALAH PASSWORD!';return;}
+  userAktif=s;
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('namaUser').innerText=s.nama;
+  let isDosen=(s.role||'').toLowerCase()=='dosen';
+  document.getElementById('infoUser').innerText=isDosen?'Dosen - UIN Saizu Purwokerto':`Mahasiswa - ${s.kelas} - ${s.nim}`;
+  document.getElementById('menuDosen').classList.toggle('hidden',!isDosen);
+  document.getElementById('menuMahasiswa').classList.toggle('hidden',isDosen);
+  document.getElementById('areaDosen').classList.toggle('hidden',!isDosen);
+  document.getElementById('areaMahasiswa').classList.toggle('hidden',isDosen);
+  if(!isDosen) tampilUjianMahasiswa();
+}
+function gantiPassword(){
+  let baru=prompt('Masukkan password baru:');
+  if(!baru) return;
+  userAktif.pw=baru;
+  saveAll();
+  alert('Password berhasil diganti jadi: '+baru);
+}
+function showPage(id){
+  if(lagiUjian && id!=='pageUjian' && id!=='pageHasilMahasiswa'){
+    langgar++; document.getElementById('jmlLanggar').innerText=langgar; bunyiPelanggaran();
+    alert(`⚠️ PELANGGARAN ${langgar}/3! Gak boleh buka menu lain pas ujian!`);
+    if(langgar>=3) kumpulUjian();
+    return;
+  }
+  ['dashboard','pageUjian','pageHasilMahasiswa','pageBuatSoal','pageHasil','pageTambahMahasiswa'].forEach(x=>{let el=document.getElementById(x); if(el) el.classList.add('hidden');});
+  document.getElementById(id).classList.remove('hidden');
+  if(id=='pageBuatSoal'){updateFilterDosen();tampilUjianDosen();}
+  if(id=='pageHasil'){updateFilterDosen();tampilHasil();}
+  if(id=='pageTambahMahasiswa')tampilMahasiswa();
+}
+function kembali(){showPage('dashboard');if((userAktif.role||'').toLowerCase()!='dosen') tampilUjianMahasiswa();}
+function logout(){lagiUjian=false; clearInterval(timerInterval); location.reload();}
+function normalKelas(s){return String(s||'').trim().toLowerCase();}
+function tampilUjianMahasiswa(){
+let list=DB_UJIAN.filter(u=>{
+  let a=normalKelas(u.kelas), b=normalKelas(userAktif.kelas);
+  let aShort=a.split(' - ')[0].trim(), bShort=b.split(' - ')[0].trim();
+  return a==b || aShort==bShort;
+});
+  let now=new Date();
+  document.getElementById('listUjianMahasiswa').innerHTML=list.length?list.map(u=>{
+    let sudah=DB_HASIL.filter(h=>h.nim==userAktif.nim&&h.ujianId==u.id);
+    let last=sudah[sudah.length-1];
+    let mulai=u.mulai?new Date(u.mulai):null;
+    let selesai=u.selesai?new Date(u.selesai):null;
+    let belumMulai=mulai && now<mulai;
+    let sudahTutup=selesai && now>selesai;
+    let status='';
+    if(belumMulai) status=`<button class="menuBtn" disabled>🔒 BELUM DIMULAI - Buka ${mulai.toLocaleString('id-ID')}</button>`;
+    else if(sudahTutup) status=`<button class="menuBtn" disabled>⛔ SUDAH DITUTUP - Tutup ${selesai.toLocaleString('id-ID')}</button>`;
+    else if(last) status=`<b style="color:#0a9d3a">✅ Sudah dikerjakan ${sudah.length}x - Nilai terakhir: ${last.nilai}</b><br><button class="menuBtn" onclick="mulaiUjian('${u.id}',false,true)">🔁 REMEDIAL / KERJAKAN LAGI</button>`;
+    else status=`<input id="token_${u.id}" placeholder="Masukkan Token"><button onclick="mulaiUjian('${u.id}')">MULAI UJIAN</button>`;
+    return `<div class="soal"><b>${u.judul}</b><br>${u.mapel} - ${u.kelas} - ${u.soal.length} soal - ${u.durasi} menit - Pembuat: ${u.pembuat||'Dosen'}<br><small>⏰ ${mulai?mulai.toLocaleString('id-ID'):'Langsung buka'} s/d ${selesai?selesai.toLocaleString('id-ID'):'Sampai ditutup dosen'}</small><br>${status}</div>`;
+  }).join(''):'Belum ada ujian untuk kelas kamu.<br><small>Kelas kamu: <b>'+userAktif.kelas+'</b></small>';
+}
+function acakArray(arr){ let a=[...arr]; for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function mulaiUjian(id,lihatSaja,remedial){
+  let u=DB_UJIAN.find(x=>x.id==id);
+  if(!lihatSaja){
+    let tokenEl=document.getElementById('token_'+id);
+    if(!remedial){
+      let token=tokenEl?tokenEl.value.trim():'';
+      if(token.toLowerCase()!==String(u.token).toLowerCase()) return alert('TOKEN SALAH! Tanya dosen. Token tidak peduli besar-kecil huruf.');
+    }
+    if(!confirm(remedial?'Mulai remedial? Nilai lama tetap tersimpan, nilai baru akan dicatat lagi.':'Mulai ujian? Timer langsung jalan, jangan keluar aplikasi!')) return;
+  }
+  ujianAktif=u; jawaban={}; langgar=0; lagiUjian=true;
+  soalUjianAktif = u.acak ? acakArray(u.soal) : [...u.soal];
+  document.getElementById('jmlLanggar').innerText='0';
+  showPage('pageUjian');
+  document.getElementById('judulUjian').innerText=u.judul + (remedial?' (REMEDIAL)':'');
+  try{document.documentElement.requestFullscreen();}catch(e){}
+  document.getElementById('soalUjian').innerHTML=soalUjianAktif.map((s,i)=>`<div class="soal"><b>Soal ${i+1}.</b> ${s.tanya}<br>${s.opsi.map((o,j)=>`<label class="opsi" onclick="pilihJawaban(${i},${j},this)"><input type="radio" name="soal${i}"> ${String.fromCharCode(65+j)}. ${o}</label>`).join('')}</div>`).join('');
+  if(lihatSaja) return;
+  sisaDetik=u.durasi*60;
+  clearInterval(timerInterval);
+  document.getElementById('timerUjian').innerText='00:00';
+  timerInterval=setInterval(()=>{
+    sisaDetik--;
+    let m=Math.floor(sisaDetik/60),d=sisaDetik%60;
+    document.getElementById('timerUjian').innerText=`${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')}`;
+    if(sisaDetik<=0){clearInterval(timerInterval);alert('WAKTU HABIS! Jawaban dikumpulkan otomatis.');kumpulUjian();}
+  },1000);
+}
+function pilihJawaban(i,j,el){
+  jawaban[i]=j;
+  el.parentElement.querySelectorAll('.opsi').forEach(o=>o.classList.remove('pilih'));
+  el.classList.add('pilih');
+}
+function kumpulUjian(){
+  if(!ujianAktif) return;
+  lagiUjian=false;
+  clearInterval(timerInterval); timerInterval=null;
+  try{document.exitFullscreen();}catch(e){}
+  let benar=0;
+  soalUjianAktif.forEach((s,i)=>{if(jawaban[i]==s.kunci) benar++;});
+  let nilai=soalUjianAktif.length?Math.round(benar/soalUjianAktif.length*100):0;
+  let checksum=btoa(unescape(encodeURIComponent(userAktif.nim+'|'+ujianAktif.id+'|'+nilai+'|'+benar)));
+  DB_HASIL.push({nim:userAktif.nim,nama:userAktif.nama,kelas:userAktif.kelas,ujianId:ujianAktif.id,judul:ujianAktif.judul,pembuat:ujianAktif.pembuat||'Dosen',nilai,benar,total:soalUjianAktif.length,langgar,tanggal:new Date().toLocaleString('id-ID'),cek:checksum});
+  saveAll();
+  showPage('pageHasilMahasiswa');
+  document.getElementById('hasilMahasiswa').innerHTML=`<b>${ujianAktif.judul}</b><br>Pembuat: ${ujianAktif.pembuat||'Dosen'}<br>Benar: ${benar} dari ${soalUjianAktif.length}<br><h1 style="text-align:center;color:#0f2a5a">${nilai}</h1>Pelanggaran: ${langgar}x<br><small>${new Date().toLocaleString('id-ID')}</small>`;
+  ujianAktif=null;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && lagiUjian && ujianAktif){
+    langgar++; document.getElementById('jmlLanggar').innerText=langgar;
+    localStorage.setItem('EXAMBRO_LANGGAR_SAIZU','1');
+    if(langgar>=3){alert('Kamu keluar 3x! Jawaban dikumpulkan otomatis.');kumpulUjian();}
+  }
+  if(!document.hidden && lagiUjian && ujianAktif){
+    if(localStorage.getItem('EXAMBRO_LANGGAR_SAIZU')=='1'){
+      localStorage.removeItem('EXAMBRO_LANGGAR_SAIZU');
+      bunyiPelanggaran();
+      alert(`⚠️ PELANGGARAN ${langgar}/3! Kamu keluar aplikasi!`);
+    }
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('pageUjian').classList.contains('hidden')){
+    if(e.ctrlKey||e.metaKey||e.key=='F12'||e.key=='PrintScreen'){e.preventDefault();bunyiPelanggaran();alert('DILARANG! Fitur ini diblokir saat ujian.');}
+  }
+});
+history.pushState(null,null,location.href);
+window.addEventListener('popstate',()=>{
+  if(lagiUjian){ history.pushState(null,null,location.href); langgar++; document.getElementById('jmlLanggar').innerText=langgar; bunyiPelanggaran(); alert(`⚠️ PELANGGARAN ${langgar}/3! Gak boleh pencet Back pas ujian!`); if(langgar>=3) kumpulUjian(); }
+});
+window.addEventListener('beforeunload',e=>{ if(lagiUjian){ e.preventDefault(); e.returnValue='Ujian belum selesai! Yakin mau keluar? Akan dihitung pelanggaran!'; return e.returnValue; }});
+function renderSoalSementara(){
+  document.getElementById('listSoalSementara').innerHTML=soalSementara.map((s,i)=>`<div class="soal"><b>${i+1}.</b> ${s.tanya}<br>Kunci: ${String.fromCharCode(65+s.kunci)} <button class="smallBtn" style="background:#c00" onclick="hapusSoalSementara(${i})">Hapus</button></div>`).join('');
+}
+function tambahSoalSementara(){
+  let t=document.getElementById('sTanya').value.trim(),a=document.getElementById('sA').value.trim(),b=document.getElementById('sB').value.trim(),c=document.getElementById('sC').value.trim(),d=document.getElementById('sD').value.trim();
+  if(!t||!a||!b||!c||!d) return alert('Isi soal + semua pilihan dulu!');
+  soalSementara.push({tanya:t,opsi:[a,b,c,d],kunci:parseInt(document.getElementById('sKunci').value)});
+  ['sTanya','sA','sB','sC','sD'].forEach(id=>document.getElementById(id).value='');
+  renderSoalSementara();
+}
+function hapusSoalSementara(i){soalSementara.splice(i,1);renderSoalSementara();}
+function batalEdit(){
+  document.getElementById('editId').value='';
+  soalSementara=[];
+  renderSoalSementara();
+  ['uJudul','uMapel','uToken','uKelas','uMulai','uSelesai'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('uDurasi').value=60;
+}
+function simpanUjian(){
+  let judul=document.getElementById('uJudul').value.trim();
+  let token=document.getElementById('uToken').value.trim();
+  let kelas=document.getElementById('uKelas').value.trim();
+  if(!judul||!token||!kelas) return alert('Isi Judul + Kelas + Token!');
+  if(!soalSementara.length) return alert('Tambah soal dulu minimal 1!');
+  let editId=document.getElementById('editId').value;
+  let dosenPilih=document.getElementById('uDosen').value.trim() || 'Dosen algoritma';
+  let data={id:editId||"U"+Date.now(),judul,mapel:document.getElementById('uMapel').value.trim()||judul,kelas,token,durasi:parseInt(document.getElementById('uDurasi').value)||60,acak:document.getElementById('uAcak').checked,pembuat:dosenPilih,pembuatNIP:'DOSEN-SAIZU',mulai:document.getElementById('uMulai').value,selesai:document.getElementById('uSelesai').value,soal:[...soalSementara]};
+  if(editId){
+    let idx=DB_UJIAN.findIndex(x=>x.id==editId);
+    if(idx>=0) DB_UJIAN[idx]=data;
+  } else {
+    DB_UJIAN.push(data);
+  }
+  saveAll();
+  batalEdit();
+  alert(editId?'Ujian berhasil di-update!':'Ujian berhasil dibuat!');
+  updateFilterDosen();
+  tampilUjianDosen();
+  }
+function editUjian(id){
+  let u=DB_UJIAN.find(x=>x.id==id); if(!u) return;
+  document.getElementById('editId').value=u.id;
+  document.getElementById('uDosen').value=u.pembuat||'Dosen algoritma';
+  document.getElementById('uJudul').value=u.judul;
+  document.getElementById('uMapel').value=u.mapel;
+  document.getElementById('uKelas').value=u.kelas;
+  document.getElementById('uToken').value=u.token;
+  document.getElementById('uDurasi').value=u.durasi;
+  document.getElementById('uAcak').checked=u.acak!==false;
+  document.getElementById('uMulai').value=u.mulai||'';
+  document.getElementById('uSelesai').value=u.selesai||'';
+  soalSementara=JSON.parse(JSON.stringify(u.soal));
+  renderSoalSementara();
+  window.scrollTo(0,0);
+  alert('Mode EDIT: ubah soal di atas lalu klik SIMPAN UJIAN');
+}
+function tampilUjianDosen(){
+  let f=document.getElementById('fDosenUjian')?document.getElementById('fDosenUjian').value:'';
+  if(!f) { document.getElementById('listUjianDosen').innerHTML='Pilih dulu nama kamu di atas + masukin kunci.'; return; }
+  if(dosenTerbuka!==f){ document.getElementById('listUjianDosen').innerHTML='Kunci belum dibuka.'; return; }
+  let listSaya = DB_UJIAN.filter(u => (u.pembuat||'Dosen algoritma')==f);
+  document.getElementById('listUjianDosen').innerHTML=listSaya.length?listSaya.map((u)=>{
+    let idx=DB_UJIAN.indexOf(u);
+    return `<div class="soal"><b>${u.judul}</b> - ${u.kelas} - Token: <b>${u.token}</b> - ${u.soal.length} soal - Pembuat: ${u.pembuat||'-'}<br><small>⏰ ${u.mulai?new Date(u.mulai).toLocaleString('id-ID'):'Langsung buka'} s/d ${u.selesai?new Date(u.selesai).toLocaleString('id-ID'):'Sampai dihapus'}</small><br><button class="smallBtn" onclick="editUjian('${u.id}')">EDIT</button><button class="smallBtn" style="background:#c00" onclick="hapusUjian(${idx})">HAPUS</button></div>`;
+  }).join(''):'Belum ada ujian. Buat baru di atas.';
+}
+function hapusUjian(i){if(!confirm('Hapus ujian ini?'))return;DB_UJIAN.splice(i,1);saveAll();tampilUjianDosen();}
+function tampilHasil(){
+  let f=document.getElementById('fDosenHasil')?document.getElementById('fDosenHasil').value:'';
+  if(!f) { document.getElementById('listHasil').innerHTML='Pilih dulu nama kamu di atas + masukin kunci.'; return; }
+  if(dosenTerbuka!==f){ document.getElementById('listHasil').innerHTML='Kunci belum dibuka.'; return; }
+  let hasilSaya = DB_HASIL.filter(h => (h.pembuat||'Dosen algoritma')==f);
+  document.getElementById('listHasil').innerHTML=hasilSaya.length?hasilSaya.map((h)=>{
+    let i=DB_HASIL.indexOf(h);
+    return `<div class="soal"><b>${h.nama} (${h.nim}) - ${h.kelas}</b><br>${h.judul} - Pembuat: ${h.pembuat||'-'}<br>Nilai: <b>${h.nilai}</b> - Benar ${h.benar}/${h.total}<br>Pelanggaran: <b style="color:${h.langgar>0?'#c00':'#0a9d3a'}">${h.langgar}x</b> - ${h.tanggal}<br><button class="smallBtn" style="background:#c00" onclick="hapusHasil(${i})">Hapus Hasil Ini</button></div>`;
+  }).join(''):'Belum ada yang mengerjakan ujian ini';
+}
+let DB_KUNCI_DOSEN = JSON.parse(localStorage.getItem('EXAMBRO_KUNCI_DOSEN')||'{}');
+let dosenTerbuka = ''; // nama dosen yang udah kebuka kuncinya
+
+function updateFilterDosen(){
+  let defaultDosen = ['Dosen algoritma','Dosen Bahasa Indonesia'];
+  let names = [...new Set([...defaultDosen, ...DB_UJIAN.map(u=>u.pembuat||'Dosen algoritma'), ...DB_HASIL.map(h=>h.pembuat||'Dosen algoritma')])];
+  ['fDosenUjian','fDosenHasil'].forEach(id=>{
+    let el=document.getElementById(id); if(!el) return;
+    let cur=el.value||'';
+    el.innerHTML='<option value="">-- Pilih Dosen --</option>' + names.map(n=>`<option value="${n}">${n}</option>`).join('');
+    el.value=names.includes(cur)?cur:'';
+  });
+  let dl=document.getElementById('listDosen'); if(dl) dl.innerHTML=names.map(n=>`<option value="${n}">`).join('');
+}
+function cekKunciDosen(jenis){
+  let el = document.getElementById(jenis=='ujian' ? 'fDosenUjian' : 'fDosenHasil');
+  let nama = el.value;
+  if(!nama) { if(jenis=='ujian') tampilUjianDosen(); else tampilHasil(); return; }
+  // kalau udah kebuka, langsung tampil
+  if(dosenTerbuka === nama){ if(jenis=='ujian') tampilUjianDosen(); else tampilHasil(); return; }
+  let kunciLama = DB_KUNCI_DOSEN[nama];
+  if(!kunciLama){
+    // pertama kali, bikin kunci baru
+    let baru = prompt(`Buat KUNCI baru untuk "${nama}" (inget-inget ya, buat buka hasil kamu):`);
+    if(!baru){ el.value=''; return; }
+    DB_KUNCI_DOSEN[nama]=baru;
+    localStorage.setItem('EXAMBRO_KUNCI_DOSEN', JSON.stringify(DB_KUNCI_DOSEN));
+    dosenTerbuka=nama;
+    alert('Kunci berhasil dibuat! Jangan kasih tau dosen lain ya.');
+  } else {
+    let masuk = prompt(`Masukin KUNCI untuk "${nama}":`);
+    if(masuk !== kunciLama){ alert('KUNCI SALAH! Gak bisa liat hasil dosen lain!'); el.value=dosenTerbuka||''; if(jenis=='ujian') tampilUjianDosen(); else tampilHasil(); return; }
+    dosenTerbuka=nama;
+  }
+  if(jenis=='ujian') tampilUjianDosen(); else tampilHasil();
+}
+
+function gantiKunciDosen(){
+  let nama = dosenTerbuka || document.getElementById('fDosenUjian').value || document.getElementById('fDosenHasil').value;
+  if(!nama) return alert('Pilih dulu dosennya!');
+  let lama = prompt(`Masukin KUNCI LAMA untuk "${nama}":`);
+  if(lama !== DB_KUNCI_DOSEN[nama]) return alert('KUNCI LAMA SALAH! Gak bisa ganti!');
+  let baru = prompt(`Masukin KUNCI BARU untuk "${nama}":`);
+  if(!baru) return;
+  DB_KUNCI_DOSEN[nama]=baru;
+  localStorage.setItem('EXAMBRO_KUNCI_DOSEN', JSON.stringify(DB_KUNCI_DOSEN));
+  alert('Kunci berhasil diganti jadi yang baru!');
+}
+function hapusHasil(i){if(!confirm('Hapus hasil ini?'))return;DB_HASIL.splice(i,1);saveAll();tampilHasil();}
+function hapusSemuaHasil(){
+  if(!dosenTerbuka) return alert('Pilih dulu dosen + masukin kunci!');
+  if(!confirm('Hapus SEMUA hasil punya "'+dosenTerbuka+'" doang? Hasil dosen lain aman.'))return;
+  DB_HASIL=DB_HASIL.filter(h=>(h.pembuat||'Dosen algoritma')!==dosenTerbuka);
+  saveAll();tampilHasil();
+}
+function tampilMahasiswa(){
+  document.getElementById('listMahasiswa').innerHTML=DB_MAHASISWA.map((s,i)=>`<div class="soal"><b>${s.nama} (${s.nim||s.nip})</b> - ${s.kelas} - ${s.prodi||''} Smt ${s.semester||''} - ${s.role||'mahasiswa'}<br><button class="smallBtn" style="background:#c00" onclick="hapusMahasiswa(${i})">HAPUS</button></div>`).join('');
+}
+function tambahMahasiswa(){
+  let nama=document.getElementById('tNama').value.trim(),nim=document.getElementById('tNim').value.trim(),pw=document.getElementById('tPw').value.trim()||'ujian';
+  if(!nama||!nim) return alert('Isi Nama + NIM!');
+  if(DB_MAHASISWA.find(x=>String(x.nim).toLowerCase()==nim.toLowerCase())) return alert('NIM sudah ada!');
+  DB_MAHASISWA.push({nama,nim,pw,kelas:document.getElementById('tKelas').value.trim(),prodi:document.getElementById('tProdi').value.trim(),semester:document.getElementById('tSemester').value.trim()});
+  saveAll(); alert('Mahasiswa ditambahkan!'); tampilMahasiswa();
+}
+function hapusMahasiswa(i){if(!confirm('Hapus mahasiswa ini?'))return;DB_MAHASISWA.splice(i,1);saveAll();tampilMahasiswa();}
+function resetSemuaData(){ if(!confirm('YAKIN reset semua? Ujian + Hasil akan hilang. Mahasiswa tetap ada.'))return; if(!confirm('Yakin banget? Ini tidak bisa dibatalkan!'))return; DB_UJIAN=[]; DB_HASIL=[]; saveAll(); alert('Berhasil di-reset!'); tampilUjianDosen(); }
+</script></body></html>
