@@ -17,6 +17,10 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
 .timer{background:#c00;color:#fff;padding:8px 12px;border-radius:20px;font-weight:bold;display:inline-block}
 .warn{background:#fff3cd;border:1px solid #ffcc00;padding:10px;border-radius:10px;color:#000;font-size:13px}
 .smallBtn{width:auto;padding:8px 12px;font-size:13px;margin:3px}
+.grafikBar{background:#eee;height:18px;border-radius:10px;overflow:hidden;margin:4px 0}
+.grafikFill{background:#0a9d3a;height:100%;color:#fff;font-size:11px;text-align:right;padding-right:6px;line-height:18px}
+.fotoSoal{width:100%;max-width:400px;border-radius:10px;margin:8px 0;border:1px solid #ddd}
+.boxEssay{background:#fffbe6;border:1px solid #ffcc00;padding:10px;border-radius:10px;margin:8px 0}
 </style></head><body oncontextmenu="return false" oncopy="return false" oncut="return false" onpaste="return false">
 
 <div class="header">
@@ -64,7 +68,7 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
   </div>
   <p style="font-size:13px">Pelanggaran: <b id="jmlLanggar" style="color:#c00">0</b> / 3 (3x = auto kumpul)</p>
   <div id="soalUjian"></div>
-  <button style="background:#0a9d3a" onclick="kumpulUjian()">KUMPULKAN JAWABAN</button>
+  <button style="background:#0a9d3a" onclick="kumpulUjianBaru()">KUMPULKAN JAWABAN</button>
 </div>
 
 <div id="pageHasilMahasiswa" class="card hidden">
@@ -94,14 +98,28 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
   <p style="font-size:12px;color:#666">Kalau dikosongin, ujian langsung bisa dikerjakan. Kalau diisi, mahasiswa baru bisa buka pas jamnya.</p>
   <label style="font-size:13px"><input type="checkbox" id="uAcak" checked style="width:auto"> Acak soal tiap mahasiswa</label>  
   <hr>
-  <h4>Tambah Soal:</h4>
-  <textarea id="sTanya" rows="2" placeholder="Tulis soal..."></textarea>
+<h4>Tambah Soal:</h4>
+<select id="sJenis" onchange="gantiJenisSoal()">
+  <option value="pg">PG Saja</option>
+  <option value="essay">Essay Saja</option>
+  <option value="pg_foto">PG + Foto Soal (ex: Foto Tulang)</option>
+  <option value="essay_foto">Essay + Foto Soal</option>
+</select>
+<textarea id="sTanya" rows="2" placeholder="Tulis soal... contoh: Tulang pada gambar ini disebut apa?"></textarea>
+<label style="font-size:13px">Foto Soal (opsional, ex: foto tulang):</label>
+<input type="file" id="sFoto" accept="image/*">
+<img id="previewFoto" class="fotoSoal hidden">
+<div id="areaPG">
   <input id="sA" placeholder="Pilihan A">
   <input id="sB" placeholder="Pilihan B">
   <input id="sC" placeholder="Pilihan C">
   <input id="sD" placeholder="Pilihan D">
   <select id="sKunci"><option value="0">Kunci: A</option><option value="1">Kunci: B</option><option value="2">Kunci: C</option><option value="3">Kunci: D</option></select>
-  <button class="menuBtn" onclick="tambahSoalSementara()">+ TAMBAH SOAL KE DAFTAR</button>
+</div>
+<div id="areaEssay" class="hidden">
+  <p style="font-size:12px;color:#666">Essay tidak pakai kunci, dinilai manual sama dosen di aplikasi.</p>
+</div>
+<button class="menuBtn" onclick="tambahSoalSementara()">+ TAMBAH SOAL KE DAFTAR</button>
   <div id="listSoalSementara"></div>
   <button onclick="simpanUjian()">SIMPAN UJIAN</button>
   <button class="menuBtn" onclick="batalEdit()">BATAL EDIT / BERSIHKAN FORM</button>
@@ -114,7 +132,6 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
   <div id="listUjianDosen"></div>
   <button onclick="kembali()">⬅ Kembali</button>
 </div>
-
 <div id="pageHasil" class="card hidden">
   <h3>📊 Hasil & Pelanggaran</h3>
   <label style="font-size:13px">Pilih Nama Kamu (Harus Masukin Kunci):</label>
@@ -122,11 +139,14 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
     <option value="">-- Pilih Dosen --</option>
   </select>
   <button class="menuBtn" onclick="gantiKunciDosen()">🔑 Ganti Kunci Dosen Ini</button>
+  <button class="menuBtn" style="background:#0a9d3a;color:#fff" onclick="exportExcel()">📥 EXPORT NILAI KE EXCEL</button>
+<div id="grafikNilai"></div>
+<h4>📝 Nilai Essay - Perlu Dinilai Manual:</h4>
+<div id="listEssayBelumDinilai"></div>
   <div id="listHasil"></div>
   <button class="menuBtn" style="background:#ffe4e4;color:#c00" onclick="hapusSemuaHasil()">Hapus Semua Hasil</button>
   <button onclick="kembali()">⬅ Kembali</button>
 </div>
-
 <div id="pageTambahMahasiswa" class="card hidden">
   <h3>👥 Tambah Mahasiswa</h3>
   <input id="tNama" placeholder="Nama Mahasiswa">
@@ -178,6 +198,11 @@ function loginMahasiswa(){
   try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state=='suspended') audioCtx.resume(); }catch(e){}
   let u=document.getElementById('user').value.trim(),p=document.getElementById('pw').value.trim();
   let s=DB_MAHASISWA.find(x=>String(x.nim).toLowerCase()==u.toLowerCase() || String(x.nip||'').toLowerCase()==u.toLowerCase());
+  // === INI YANG BENER, TARUH DI SINI, SEBELUM if(!s) ===
+  if(!s && u.toLowerCase()=='dosen-saizu'){
+    s={nama:"Dosen Saizu",nim:"DOSEN-SAIZU",nip:"DOSEN-SAIZU",pw:"ujian",kelas:"DOSEN",role:"dosen"};
+    DB_MAHASISWA.push(s); saveAll();
+  }
   if(!s){document.getElementById('err').innerText='NIM / NIP tidak ditemukan';return;}
   if(s.pw!==p){document.getElementById('err').innerText='SALAH PASSWORD!';return;}
   userAktif=s;
@@ -203,7 +228,7 @@ function showPage(id){
   if(lagiUjian && id!=='pageUjian' && id!=='pageHasilMahasiswa'){
     langgar++; document.getElementById('jmlLanggar').innerText=langgar; bunyiPelanggaran();
     alert(`⚠️ PELANGGARAN ${langgar}/3! Gak boleh buka menu lain pas ujian!`);
-    if(langgar>=3) kumpulUjian();
+    if(langgar>=3) kumpulUjianBaru();
     return;
   }
   ['dashboard','pageUjian','pageHasilMahasiswa','pageBuatSoal','pageHasil','pageTambahMahasiswa'].forEach(x=>{let el=document.getElementById(x); if(el) el.classList.add('hidden');});
@@ -254,7 +279,7 @@ function mulaiUjian(id,lihatSaja,remedial){
   showPage('pageUjian');
   document.getElementById('judulUjian').innerText=u.judul + (remedial?' (REMEDIAL)':'');
   try{document.documentElement.requestFullscreen();}catch(e){}
-  document.getElementById('soalUjian').innerHTML=soalUjianAktif.map((s,i)=>`<div class="soal"><b>Soal ${i+1}.</b> ${s.tanya}<br>${s.opsi.map((o,j)=>`<label class="opsi" onclick="pilihJawaban(${i},${j},this)"><input type="radio" name="soal${i}"> ${String.fromCharCode(65+j)}. ${o}</label>`).join('')}</div>`).join('');
+  jawabanEssay={}; renderSoalUjianBaru();
   if(lihatSaja) return;
   sisaDetik=u.durasi*60;
   clearInterval(timerInterval);
@@ -263,7 +288,7 @@ function mulaiUjian(id,lihatSaja,remedial){
     sisaDetik--;
     let m=Math.floor(sisaDetik/60),d=sisaDetik%60;
     document.getElementById('timerUjian').innerText=`${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')}`;
-    if(sisaDetik<=0){clearInterval(timerInterval);alert('WAKTU HABIS! Jawaban dikumpulkan otomatis.');kumpulUjian();}
+    if(sisaDetik<=0){clearInterval(timerInterval);alert('WAKTU HABIS! Jawaban dikumpulkan otomatis.');kumpulUjianBaru();}
   },1000);
 }
 function pilihJawaban(i,j,el){
@@ -290,7 +315,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden && lagiUjian && ujianAktif){
     langgar++; document.getElementById('jmlLanggar').innerText=langgar;
     localStorage.setItem('EXAMBRO_LANGGAR_SAIZU','1');
-    if(langgar>=3){alert('Kamu keluar 3x! Jawaban dikumpulkan otomatis.');kumpulUjian();}
+    if(langgar>=3){alert('Kamu keluar 3x! Jawaban dikumpulkan otomatis.');kumpulUjianBaru();}
   }
   if(!document.hidden && lagiUjian && ujianAktif){
     if(localStorage.getItem('EXAMBRO_LANGGAR_SAIZU')=='1'){
@@ -307,7 +332,7 @@ document.addEventListener('keydown',e=>{
 });
 history.pushState(null,null,location.href);
 window.addEventListener('popstate',()=>{
-  if(lagiUjian){ history.pushState(null,null,location.href); langgar++; document.getElementById('jmlLanggar').innerText=langgar; bunyiPelanggaran(); alert(`⚠️ PELANGGARAN ${langgar}/3! Gak boleh pencet Back pas ujian!`); if(langgar>=3) kumpulUjian(); }
+  if(lagiUjian){ history.pushState(null,null,location.href); langgar++; document.getElementById('jmlLanggar').innerText=langgar; bunyiPelanggaran(); alert(`⚠️ PELANGGARAN ${langgar}/3! Gak boleh pencet Back pas ujian!`); if(langgar>=3) kumpulUjianBaru(); }
 });
 window.addEventListener('beforeunload',e=>{ if(lagiUjian){ e.preventDefault(); e.returnValue='Ujian belum selesai! Yakin mau keluar? Akan dihitung pelanggaran!'; return e.returnValue; }});
 function renderSoalSementara(){
@@ -386,6 +411,7 @@ function tampilHasil(){
     let i=DB_HASIL.indexOf(h);
     return `<div class="soal"><b>${h.nama} (${h.nim}) - ${h.kelas}</b><br>${h.judul} - Pembuat: ${h.pembuat||'-'}<br>Nilai: <b>${h.nilai}</b> - Benar ${h.benar}/${h.total}<br>Pelanggaran: <b style="color:${h.langgar>0?'#c00':'#0a9d3a'}">${h.langgar}x</b> - ${h.tanggal}<br><button class="smallBtn" style="background:#c00" onclick="hapusHasil(${i})">Hapus Hasil Ini</button></div>`;
   }).join(''):'Belum ada yang mengerjakan ujian ini';
+  tampilEssayBelumDinilai(); tampilGrafik();
 }
 let DB_KUNCI_DOSEN = JSON.parse(localStorage.getItem('EXAMBRO_KUNCI_DOSEN')||'{}');
 let dosenTerbuka = ''; // nama dosen yang udah kebuka kuncinya
@@ -454,4 +480,108 @@ function tambahMahasiswa(){
 }
 function hapusMahasiswa(i){if(!confirm('Hapus mahasiswa ini?'))return;DB_MAHASISWA.splice(i,1);saveAll();tampilMahasiswa();}
 function resetSemuaData(){ if(!confirm('YAKIN reset semua? Ujian + Hasil akan hilang. Mahasiswa tetap ada.'))return; if(!confirm('Yakin banget? Ini tidak bisa dibatalkan!'))return; DB_UJIAN=[]; DB_HASIL=[]; saveAll(); alert('Berhasil di-reset!'); tampilUjianDosen(); }
+// ===== TAMBAHAN FITUR BARU =====
+let fotoSementara = "";
+document.getElementById('sFoto')?.addEventListener('change', function(e){
+  let file = e.target.files[0];
+  if(!file) return;
+  let r = new FileReader();
+  r.onload = function(){ fotoSementara = r.result; document.getElementById('previewFoto').src = fotoSementara; document.getElementById('previewFoto').classList.remove('hidden'); };
+  r.readAsDataURL(file);
+});
+function gantiJenisSoal(){
+  let j = document.getElementById('sJenis').value;
+  let isEssay = j.includes('essay');
+  document.getElementById('areaPG').classList.toggle('hidden', isEssay);
+  document.getElementById('areaEssay').classList.toggle('hidden', !isEssay);
+}
+// GANTI fungsi tambahSoalSementara yang lama dengan ini:
+function tambahSoalSementara(){
+  let t = document.getElementById('sTanya').value.trim();
+  let jenis = document.getElementById('sJenis').value;
+  if(!t) return alert('Isi soal dulu!');
+  if(jenis.includes('pg')){
+    let a=document.getElementById('sA').value.trim(), b=document.getElementById('sB').value.trim(), c=document.getElementById('sC').value.trim(), d=document.getElementById('sD').value.trim();
+    if(!a||!b||!c||!d) return alert('Isi semua pilihan A-D!');
+    soalSementara.push({tanya:t, jenis:jenis, foto:fotoSementara, opsi:[a,b,c,d], kunci:parseInt(document.getElementById('sKunci').value)});
+  } else {
+    soalSementara.push({tanya:t, jenis:jenis, foto:fotoSementara, opsi:[], kunci:-1});
+  }
+  ['sTanya','sA','sB','sC','sD'].forEach(id=>document.getElementById(id).value='');
+  fotoSementara=""; document.getElementById('sFoto').value=""; document.getElementById('previewFoto').classList.add('hidden');
+  renderSoalSementara();
+}
+// GANTI renderSoalSementara yang lama dengan ini:
+function renderSoalSementara(){
+  document.getElementById('listSoalSementara').innerHTML = soalSementara.map((s,i)=>`<div class="soal"><b>${i+1}. [${s.jenis}]</b> ${s.tanya}<br>${s.foto?`<img src="${s.foto}" class="fotoSoal">`:''}${s.opsi.length?`Kunci: ${String.fromCharCode(65+s.kunci)}`:''} <button class="smallBtn" style="background:#c00" onclick="hapusSoalSementara(${i})">Hapus</button></div>`).join('');
+}
+// GANTI bagian render soal di mulaiUjian - cari document.getElementById('soalUjian').innerHTML = ...
+// Ganti dengan ini:
+function renderSoalUjianBaru(){
+  document.getElementById('soalUjian').innerHTML = soalUjianAktif.map((s,i)=>{
+    let foto = s.foto ? `<img src="${s.foto}" class="fotoSoal">` : '';
+    if(s.jenis && s.jenis.includes('essay')){
+      return `<div class="soal"><b>Soal ${i+1} - ESSAY.</b> ${s.tanya}<br>${foto}<textarea id="essay_${i}" placeholder="Tulis jawaban essay kamu disini..." rows="4" oninput="jawabanEssay[${i}]=this.value"></textarea></div>`;
+    }
+    return `<div class="soal"><b>Soal ${i+1}.</b> ${s.tanya}<br>${foto}${s.opsi.map((o,j)=>`<label class="opsi" onclick="pilihJawaban(${i},${j},this)"><input type="radio" name="soal${i}"> ${String.fromCharCode(65+j)}. ${o}</label>`).join('')}</div>`;
+  }).join('');
+}
+let jawabanEssay = {};
+// GANTI fungsi kumpulUjian yang lama - tambah di atasnya:
+function kumpulUjianBaru(){
+  if(!ujianAktif) return;
+  lagiUjian=false; clearInterval(timerInterval); timerInterval=null;
+  try{document.exitFullscreen();}catch(e){}
+  let soalPG = soalUjianAktif.filter(s=>!s.jenis || !s.jenis.includes('essay'));
+  let benar=0; soalUjianAktif.forEach((s,i)=>{ if(!s.jenis || !s.jenis.includes('essay')){ if(jawaban[i]==s.kunci) benar++; }});
+  let nilaiPG = soalPG.length?Math.round(benar/soalPG.length*100):0;
+  let essayJawaban = soalUjianAktif.map((s,i)=> s.jenis && s.jenis.includes('essay') ? {no:i+1, tanya:s.tanya, foto:s.foto||'', jawaban:jawabanEssay[i]||'', nilaiEssay:null} : null).filter(x=>x);
+  DB_HASIL.push({nim:userAktif.nim,nama:userAktif.nama,kelas:userAktif.kelas,ujianId:ujianAktif.id,judul:ujianAktif.judul,pembuat:ujianAktif.pembuat||'Dosen',nilai:nilaiPG, nilaiPG:nilaiPG, nilaiEssayTotal:null, benar,total:soalUjianAktif.length, totalPG:soalPG.length, langgar,tanggal:new Date().toLocaleString('id-ID'), essay:essayJawaban, statusEssay: essayJawaban.length?'MENUNGGU DINILAI':'SELESAI', cek: btoa(unescape(encodeURIComponent(userAktif.nim+'|'+ujianAktif.id+'|'+nilaiPG)))});
+  saveAll();
+  showPage('pageHasilMahasiswa');
+  document.getElementById('hasilMahasiswa').innerHTML = `<b>${ujianAktif.judul}</b><br>Nilai PG (Otomatis): <b>${nilaiPG}</b><br>${essayJawaban.length?`<span style="color:#c00">⏳ Essay kamu ada ${essayJawaban.length} soal, menunggu dinilai dosen di aplikasi. Nilai akhir akan muncul setelah dosen menilai.</span>`:`<h1 style="text-align:center">${nilaiPG}</h1>`}<br>Benar PG: ${benar}/${soalPG.length} - Pelanggaran: ${langgar}x`;
+  ujianAktif=null;
+}
+// ===== DOSEN NILAI ESSAY + GRAFIK + EXPORT =====
+function tampilEssayBelumDinilai(){
+  let f = document.getElementById('fDosenHasil')?.value; if(!f) return;
+  let list = DB_HASIL.filter(h=>(h.pembuat||'')==f && h.essay && h.essay.some(e=>e.nilaiEssay==null));
+  document.getElementById('listEssayBelumDinilai').innerHTML = list.length? list.map(h=>{
+    let idx = DB_HASIL.indexOf(h);
+    return h.essay.map((e,ei)=> e.nilaiEssay==null ? `<div class="boxEssay"><b>${h.nama} - ${h.judul} - Soal Essay No.${e.no}</b><br>${e.tanya}<br>${e.foto?`<img src="${e.foto}" class="fotoSoal">`:''}<br><b>Jawaban Mahasiswa:</b><br><i>"${e.jawaban||'(kosong)'}"</i><br><input type="number" id="nilaiEssay_${idx}_${ei}" placeholder="Nilai Essay 0-100" min="0" max="100"><button class="smallBtn" style="background:#0a9d3a" onclick="simpanNilaiEssay(${idx},${ei})">SIMPAN NILAI ESSAY</button></div>`:'').join('');
+  }).join('') : 'Semua essay sudah dinilai ✅';
+}
+function simpanNilaiEssay(idx, ei){
+  let v = parseInt(document.getElementById(`nilaiEssay_${idx}_${ei}`).value);
+  if(isNaN(v)||v<0||v>100) return alert('Isi nilai 0-100!');
+  DB_HASIL[idx].essay[ei].nilaiEssay = v;
+  // Hitung nilai akhir: 50% PG + 50% Essay (kalau ada essay)
+  let essayNilai = DB_HASIL[idx].essay.filter(e=>e.nilaiEssay!=null).map(e=>e.nilaiEssay);
+  let rataEssay = essayNilai.length? Math.round(essayNilai.reduce((a,b)=>a+b,0)/essayNilai.length):0;
+  let semuaDinilai = DB_HASIL[idx].essay.every(e=>e.nilaiEssay!=null);
+  if(semuaDinilai){
+    DB_HASIL[idx].nilaiEssayTotal = rataEssay;
+    DB_HASIL[idx].nilai = Math.round((DB_HASIL[idx].nilaiPG + rataEssay)/2);
+    DB_HASIL[idx].statusEssay = 'SELESAI';
+  }
+  saveAll(); tampilHasil(); tampilEssayBelumDinilai();
+  alert('Nilai essay tersimpan! Nilai akhir mahasiswa jadi: '+DB_HASIL[idx].nilai);
+}
+function tampilGrafik(){
+  let f = document.getElementById('fDosenHasil')?.value; if(!f) return;
+  let list = DB_HASIL.filter(h=>(h.pembuat||'')==f);
+  if(!list.length){ document.getElementById('grafikNilai').innerHTML=''; return; }
+  let rata = Math.round(list.reduce((a,b)=>a+b.nilai,0)/list.length);
+  let max = Math.max(...list.map(x=>x.nilai)), min = Math.min(...list.map(x=>x.nilai));
+  document.getElementById('grafikNilai').innerHTML = `<div class="soal"><b>📊 Grafik Nilai - Rata-rata: ${rata} | Tertinggi: ${max} | Terendah: ${min}</b><br>${list.map(h=>`${h.nama} - ${h.nilai}<div class="grafikBar"><div class="grafikFill" style="width:${h.nilai}%">${h.nilai}</div></div>`).join('')}</div>`;
+}
+function exportExcel(){
+  let f = document.getElementById('fDosenHasil')?.value; if(!f) return alert('Pilih dosen dulu!');
+  let list = DB_HASIL.filter(h=>(h.pembuat||'')==f);
+  if(!list.length) return alert('Belum ada hasil!');
+  let csv = "Nama,NIM,Kelas,Ujian,Nilai PG,Nilai Essay,Nilai Akhir,Benar,Pelanggaran,Tanggal,Status Essay\n";
+  list.forEach(h=>{ csv += `"${h.nama}","${h.nim}","${h.kelas}","${h.judul}",${h.nilaiPG||h.nilai},${h.nilaiEssayTotal||''},${h.nilai},${h.benar}/${h.total},${h.langgar},"${h.tanggal}","${h.statusEssay||''}"\n`; });
+  let blob = new Blob(["\uFEFF"+csv], {type:'text/csv'});
+  let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Nilai_${f}_${Date.now()}.csv`; a.click();
+}
 </script></body></html>
