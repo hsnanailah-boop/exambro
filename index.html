@@ -41,7 +41,6 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
 <div class="menuItem" onclick="bukaLogin('mahasiswa')"><span>📝</span><b>E-UJIAN</b></div>
 <div class="menuItem" onclick="bukaPengaturan()"><span>⚙️</span><b>PENGATURAN</b></div>
     <div class="menuItem" onclick="showPage('developer')"><span>👨‍💻</span><b>DEVELOPER</b></div>
-    <div class="menuItem" onclick="showPage('bantuan')"><span>❓</span><b>BANTUAN</b></div>
   </div>
   <p style="font-size:12px;color:#666;text-align:center"></p>
 </div>
@@ -59,7 +58,6 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
   <button class="menuBtn" onclick="showPage('home')">⬅ Kembali</button>
 </div>
 <div id="developer" class="card hidden"><h3>👨‍💻 Developer</h3><p><b>Hasna Nailah</b><br>UIN Prof. KH. Saifuddin Zuhri Purwokerto<br>Informatika D - Semester 3</p><button class="menuBtn" onclick="showPage('home')">⬅ Kembali</button></div>
-<div id="bantuan" class="card hidden"><h3>❓ Bantuan</h3><p>1. Klik MASUK / E-UJIAN<br>2. Masukkan NIM + Password<br>3. Masukkan Token dari dosen<br>4. Jangan keluar aplikasi, 3x keluar = auto kumpul</p><button class="menuBtn" onclick="showPage('home')">⬅ Kembali</button></div>
 <div id="login" class="card hidden" style="padding:0;overflow:hidden;border-radius:20px;background:#f8f9ff">
   <div style="background:#fff;padding:28px 22px;text-align:center;border-radius:20px">
 <img src="logo_uin.JPEG" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #ffcc00;margin-bottom:10px" onerror="this.style.display='none'">
@@ -321,7 +319,7 @@ function showPage(id){
     bukaPengaturan();
     return;
   }
-  ['home','login','pengaturan','developer','bantuan','dashboard','pageUjian','pageHasilMahasiswa','pageBuatSoal','pageHasil','pageTambahMahasiswa'].forEach(x=>{let el=document.getElementById(x); if(el) el.classList.add('hidden');});
+  ['home','login','pengaturan','developer','dashboard','pageUjian','pageHasilMahasiswa','pageBuatSoal','pageHasil','pageTambahMahasiswa'].forEach(x=>{let el=document.getElementById(x); if(el) el.classList.add('hidden');});
   document.getElementById(id).classList.remove('hidden');
   if(id=='pageBuatSoal'){updateFilterDosen();tampilUjianDosen();}
   if(id=='pageHasil'){updateFilterDosen();tampilHasil();}
