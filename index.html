@@ -21,24 +21,70 @@ button{width:100%;padding:13px;background:#0f2a5a;color:#fff;border:0;border-rad
 .grafikFill{background:#0a9d3a;height:100%;color:#fff;font-size:11px;text-align:right;padding-right:6px;line-height:18px}
 .fotoSoal{width:100%;max-width:400px;border-radius:10px;margin:8px 0;border:1px solid #ddd}
 .boxEssay{background:#fffbe6;border:1px solid #ffcc00;padding:10px;border-radius:10px;margin:8px 0}
-</style></head><body oncontextmenu="return false" oncopy="return false" oncut="return false" onpaste="return false">
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.menuItem{background:#f5f7ff;border:1px solid #ddd;border-radius:14px;padding:18px 10px;text-align:center;cursor:pointer}
+.menuItem b{display:block;margin-top:8px;color:#0f2a5a;font-size:14px}
+.menuItem span{font-size:26px}
+</style></head>
+<body oncontextmenu="return false" oncopy="return false" oncut="return false" onpaste="return false">
 
 <div class="header">
-  <img src="logo_uin.JPEG" style="width:80px;height:80px;border-radius:50%;background:#fff;padding:2px" onerror="this.style.display='none'">
+<img src="logo_uin.JPEG" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #ffcc00" onerror="this.style.display='none'">
   <h2 style="margin:8px 0 2px">EXAMBRO</h2>
   <p style="margin:0;font-size:13px">UIN PROF. KH. SAIFUDDIN ZUHRI PURWOKERTO</p>
-  <p style="margin:4px 0 0;font-size:12px;color:#ffcc00">⚠️ Mode Ujian Aktif - Jangan Keluar Aplikasi</p>
+<p style="margin:4px 0 0;font-size:12px;color:#ffcc00">KEEP CALM AND STUDY HARD</p>
+</div>
+<div id="home" class="card">
+  <p style="text-align:center;font-size:13px;color:#666">Selamat Datang di Exambro UIN Saizu</p>
+  <div class="grid">
+<div class="menuItem" onclick="bukaLogin('dosen')"><span>🔑</span><b>MASUK</b></div>
+<div class="menuItem" onclick="bukaLogin('mahasiswa')"><span>📝</span><b>E-UJIAN</b></div>
+<div class="menuItem" onclick="bukaPengaturan()"><span>⚙️</span><b>PENGATURAN</b></div>
+    <div class="menuItem" onclick="showPage('developer')"><span>👨‍💻</span><b>DEVELOPER</b></div>
+    <div class="menuItem" onclick="showPage('bantuan')"><span>❓</span><b>BANTUAN</b></div>
+  </div>
+  <p style="font-size:12px;color:#666;text-align:center"></p>
 </div>
 
-<div id="login" class="card">
-  <h3 style="text-align:center">Login Ujian</h3>
-  <input id="user" placeholder="NIM / NIP">
-  <input id="pw" type="password" placeholder="Password">
-  <button onclick="loginMahasiswa()">MASUK UJIAN</button>
-  <p id="err" style="color:red;text-align:center"></p>
-  <p style="font-size:12px;color:#666;text-align:center">Jika keluar tab / minimize, ujian dianggap pelanggaran.</p>
+<div id="pengaturan" class="card hidden">
+  <h3>⚙️ Pengaturan</h3>
+  <p>Exambro UIN Saizu - Versi 5.0</p>
+  <label>Judul Ujian di Login (contoh: UAS Ganjil 2026):</label>
+  <input id="inputJudulCBT" placeholder="UAS Ganjil 2026">
+  <button class="menuBtn" style="background:#0a9d3a;color:#fff" onclick="simpanJudulCBT()">💾 SIMPAN JUDUL</button>
+    <label style="margin-top:12px;display:block">Tahun di Footer (contoh: 2026):</label>
+  <input id="inputTahunCBT" placeholder="2026" type="number">
+  <button class="menuBtn" style="background:#0a9d3a;color:#fff" onclick="simpanTahunCBT()">💾 SIMPAN TAHUN</button>
+  <p style="font-size:12px;color:#666">Nanti judul di halaman Login langsung berubah, gak perlu ngoding lagi. Contoh: ganti jadi UTS Genap 2027, UAS Genap 2027, dll.</p>
+  <button class="menuBtn" onclick="showPage('home')">⬅ Kembali</button>
 </div>
-
+<div id="developer" class="card hidden"><h3>👨‍💻 Developer</h3><p><b>Hasna Nailah</b><br>UIN Prof. KH. Saifuddin Zuhri Purwokerto<br>Informatika D - Semester 3</p><button class="menuBtn" onclick="showPage('home')">⬅ Kembali</button></div>
+<div id="bantuan" class="card hidden"><h3>❓ Bantuan</h3><p>1. Klik MASUK / E-UJIAN<br>2. Masukkan NIM + Password<br>3. Masukkan Token dari dosen<br>4. Jangan keluar aplikasi, 3x keluar = auto kumpul</p><button class="menuBtn" onclick="showPage('home')">⬅ Kembali</button></div>
+<div id="login" class="card hidden" style="padding:0;overflow:hidden;border-radius:20px;background:#f8f9ff">
+  <div style="background:#fff;padding:28px 22px;text-align:center;border-radius:20px">
+<img src="logo_uin.JPEG" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #ffcc00;margin-bottom:10px" onerror="this.style.display='none'">
+<h1 id="judulLoginCBT" style="font-size:30px;margin:6px 0;color:#000;line-height:1.1">CBT SAIZU<br>UAS Ganjil 2026</h1>
+<p id="subJudulLogin" style="color:#2b4bff;letter-spacing:3px;font-weight:bold;margin:8px 0">UIN SAIZU PURWOKERTO</p>
+<p id="infoModeLogin" style="font-size:13px;color:#666;margin:0"></p>
+    <div style="text-align:left;margin-top:20px">
+<label id="labelUser" style="font-weight:bold">NIM / NIP</label>
+<input id="user" placeholder="Masukkan NIM / NIP">
+      <label style="font-weight:bold">Password</label>
+      <input id="pw" type="password" placeholder="••••••••">
+    </div>
+    <button onclick="loginMahasiswa()" style="background:#0b4dff;border-radius:14px;padding:16px;font-size:18px">Masuk ke Sistem →</button>
+    <p id="err" style="color:red"></p>
+<p style="font-size:12px;color:#888">© <span id="tahunFooter">2026</span> UIN SAIZU PURWOKERTO. ALL RIGHTS RESERVED.</p>    <button class="menuBtn" onclick="showPage('home')">⬅ Kembali ke Menu</button>
+  </div>
+</div>
+<div id="splash" style="position:fixed;inset:0;background:#fff;z-index:100;text-align:center;overflow:hidden">
+  <div style="position:absolute;left:0;top:0;bottom:0;width:38%;background:#0a1f45;clip-path:polygon(0 0,100% 0,45% 100%,0 100%)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:90px;background:#0f2a5a;clip-path:polygon(0 100%,100% 20%,100% 100%)"></div>
+  <h2 style="position:relative;color:#000;margin-top:70px;font-size:28px;line-height:1.2">UJIAN UIN SAIZU<br>PURWOKERTO</h2>
+<img src="logo_uin.JPEG" style="position:relative;width:180px;height:180px;margin:20px 0;border-radius:50%;object-fit:cover;border:4px solid #ffcc00">
+  <br><button onclick="document.getElementById('splash').style.display='none'" style="position:relative;width:220px;background:#0f2a5a;color:#fff;border:3px solid #ffcc00;font-size:18px">LANJUTKAN</button>
+  <p style="position:absolute;bottom:10px;left:0;right:0;color:#fff;font-weight:bold;z-index:2">Versi 5.0</p>
+</div>
 <div id="dashboard" class="card hidden">
   <h3>Halo, <span id="namaUser"></span></h3>
   <p id="infoUser"></p>
@@ -194,11 +240,27 @@ function saveAll(){
   localStorage.setItem('EXAMBRO_UJIAN_SAIZU_FINAL3',JSON.stringify(DB_UJIAN));
   localStorage.setItem('EXAMBRO_HASIL_SAIZU_FINAL3',JSON.stringify(DB_HASIL));
 }
+let modeLogin = 'mahasiswa';
+function bukaLogin(mode){
+  modeLogin = mode;
+  let sub = document.getElementById('subJudulLogin');
+  let info = document.getElementById('infoModeLogin');
+  let label = document.getElementById('labelUser');
+  if(mode=='dosen'){
+    if(sub) sub.innerText = 'LOGIN DOSEN - UIN SAIZU PURWOKERTO';
+    if(label) label.innerText = 'NIP';
+    document.getElementById('user').placeholder = 'Masukkan NIP';
+  }else{
+    if(sub) sub.innerText = 'LOGIN MAHASISWA - UIN SAIZU PURWOKERTO';
+    if(label) label.innerText = 'NIM';
+    document.getElementById('user').placeholder = 'Masukkan NIM';
+  }
+  showPage('login');
+}
 function loginMahasiswa(){
   try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state=='suspended') audioCtx.resume(); }catch(e){}
   let u=document.getElementById('user').value.trim(),p=document.getElementById('pw').value.trim();
   let s=DB_MAHASISWA.find(x=>String(x.nim).toLowerCase()==u.toLowerCase() || String(x.nip||'').toLowerCase()==u.toLowerCase());
-  // === INI YANG BENER, TARUH DI SINI, SEBELUM if(!s) ===
   if(!s && u.toLowerCase()=='dosen-saizu'){
     s={nama:"Dosen Saizu",nim:"DOSEN-SAIZU",nip:"DOSEN-SAIZU",pw:"ujian",kelas:"DOSEN",role:"dosen"};
     DB_MAHASISWA.push(s); saveAll();
@@ -206,10 +268,20 @@ function loginMahasiswa(){
   if(!s){document.getElementById('err').innerText='NIM / NIP tidak ditemukan';return;}
   if(s.pw!==p){document.getElementById('err').innerText='SALAH PASSWORD!';return;}
   userAktif=s;
-  document.getElementById('login').classList.add('hidden');
-  document.getElementById('dashboard').classList.remove('hidden');
+  let isDosenLogin = (s.role||'').toLowerCase()=='dosen';
+  if(modeLogin=='dosen' && !isDosenLogin){
+    alert('Ini jalur MASUK untuk DOSEN! Kamu login pake akun Mahasiswa, silakan klik E-UJIAN.');
+    userAktif=null;
+    return;
+  }
+  if(modeLogin=='mahasiswa' && isDosenLogin){
+    alert('Ini jalur E-UJIAN untuk MAHASISWA! Kamu login pake akun Dosen, silakan klik MASUK.');
+    userAktif=null;
+    return;
+  }
+  showPage('dashboard');
   document.getElementById('namaUser').innerText=s.nama;
-  let isDosen=(s.role||'').toLowerCase()=='dosen';
+  let isDosen=isDosenLogin;
   document.getElementById('infoUser').innerText=isDosen?'Dosen - UIN Saizu Purwokerto':`Mahasiswa - ${s.kelas} - ${s.nim}`;
   document.getElementById('menuDosen').classList.toggle('hidden',!isDosen);
   document.getElementById('menuMahasiswa').classList.toggle('hidden',isDosen);
@@ -224,6 +296,20 @@ function gantiPassword(){
   saveAll();
   alert('Password berhasil diganti jadi: '+baru);
 }
+function bukaPengaturan(){
+  if(userAktif && (userAktif.role||'').toLowerCase()=='dosen'){
+    showPage('pengaturan');
+    return;
+  }
+  let pw = prompt('Masukkan Password untuk buka PENGATURAN:');
+  if(!pw) return;
+  if(pw !== 'DOSEN-SAIZU'){
+    alert('PASSWORD SALAH!');
+    return;
+  }
+  pengaturanTerbuka = true;
+  showPage('pengaturan');
+}
 function showPage(id){
   if(lagiUjian && id!=='pageUjian' && id!=='pageHasilMahasiswa'){
     langgar++; document.getElementById('jmlLanggar').innerText=langgar; bunyiPelanggaran();
@@ -231,7 +317,11 @@ function showPage(id){
     if(langgar>=3) kumpulUjianBaru();
     return;
   }
-  ['dashboard','pageUjian','pageHasilMahasiswa','pageBuatSoal','pageHasil','pageTambahMahasiswa'].forEach(x=>{let el=document.getElementById(x); if(el) el.classList.add('hidden');});
+    if(id=='pengaturan' && !pengaturanTerbuka && (!userAktif || (userAktif.role||'').toLowerCase()!=='dosen')){
+    bukaPengaturan();
+    return;
+  }
+  ['home','login','pengaturan','developer','bantuan','dashboard','pageUjian','pageHasilMahasiswa','pageBuatSoal','pageHasil','pageTambahMahasiswa'].forEach(x=>{let el=document.getElementById(x); if(el) el.classList.add('hidden');});
   document.getElementById(id).classList.remove('hidden');
   if(id=='pageBuatSoal'){updateFilterDosen();tampilUjianDosen();}
   if(id=='pageHasil'){updateFilterDosen();tampilHasil();}
@@ -584,4 +674,34 @@ function exportExcel(){
   let blob = new Blob(["\uFEFF"+csv], {type:'text/csv'});
   let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Nilai_${f}_${Date.now()}.csv`; a.click();
 }
+function loadJudulCBT(){
+  let j = localStorage.getItem('EXAMBRO_JUDUL_CBT') || 'UAS Ganjil 2026';
+  let el = document.getElementById('judulLoginCBT');
+  if(el) el.innerHTML = 'CBT SAIZU<br>' + j;
+  let inp = document.getElementById('inputJudulCBT');
+  if(inp) inp.value = j;
+}
+function simpanJudulCBT(){
+  let v = document.getElementById('inputJudulCBT').value.trim();
+  if(!v) return alert('Isi dulu judulnya!');
+  localStorage.setItem('EXAMBRO_JUDUL_CBT', v);
+  loadJudulCBT();
+  alert('Judul berhasil diganti jadi: ' + v);
+}
+loadJudulCBT();
+function loadTahunCBT(){
+  let t = localStorage.getItem('EXAMBRO_TAHUN_CBT') || '2026';
+  let el = document.getElementById('tahunFooter');
+  if(el) el.innerText = t;
+  let inp = document.getElementById('inputTahunCBT');
+  if(inp) inp.value = t;
+}
+function simpanTahunCBT(){
+  let v = document.getElementById('inputTahunCBT').value.trim();
+  if(!v) return alert('Isi dulu tahunnya!');
+  localStorage.setItem('EXAMBRO_TAHUN_CBT', v);
+  loadTahunCBT();
+  alert('Tahun berhasil diganti jadi: ' + v);
+}
+loadTahunCBT();
 </script></body></html>
